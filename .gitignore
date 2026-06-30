@@ -1,0 +1,46 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+logs/it/*
+logs/ot/*
+!logs/it/.gitkeep
+!logs/ot/.gitkeep
+simulators/it/*
+simulators/ot/*
+!simulators/it/.gitkeep
+!simulators/ot/.gitkeep
+
+# Node.js dependencies and build output
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+
+# OS/Editor specific
+.DS_Store
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Machine learning models
+*.pkl
+*.h5
+*.pt
+*.pth

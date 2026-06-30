@@ -1,0 +1,100 @@
+# ============================================================================
+# ONGC Cybersecurity Platform - Docker Compose
+# ============================================================================
+# Services:
+#   - backend:  FastAPI application (port 8000)
+#   - frontend: React Vite application (port 5173)
+#   - postgres: PostgreSQL database (port 5432)
+#   - redis:    Redis cache (port 6379)
+# ============================================================================
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: ongc-postgres
+    environment:
+      POSTGRES_USER: ongc
+      POSTGRES_PASSWORD: ongc_secure_2024
+      POSTGRES_DB: ongc_cybersecurity
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ongc -d ongc_cybersecurity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ongc-network
+
+  # ── Redis Cache ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ongc-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ongc-network
+
+  # ── FastAPI Backend ──────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: ongc-backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ongc:ongc_secure_2024@postgres:5432/ongc_cybersecurity
+      DATABASE_SYNC_URL: postgresql+psycopg2://ongc:ongc_secure_2024@postgres:5432/ongc_cybersecurity
+      REDIS_URL: redis://redis:6379/0
+      DEBUG: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./models/trained:/app/models/trained
+      - ./backend:/app/backend
+      - ./ai_engine:/app/ai_engine
+      - ./attack_graph:/app/attack_graph
+      - ./correlation_engine:/app/correlation_engine
+      - ./simulators:/app/simulators
+    networks:
+      - ongc-network
+    restart: unless-stopped
+
+  # ── React Frontend ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
+    container_name: ongc-frontend
+    environment:
+      VITE_API_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    networks:
+      - ongc-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  ongc-network:
+    driver: bridge
